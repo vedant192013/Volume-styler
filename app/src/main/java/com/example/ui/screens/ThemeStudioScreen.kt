@@ -34,13 +34,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -65,8 +66,11 @@ import com.example.data.model.ThemeAnimationStyle
 import com.example.data.model.ThemeCategory
 import com.example.data.model.ThemeFolder
 import com.example.data.model.ThemeFontStyle
+import com.example.ui.components.AiSliderGeneratorTab
 import com.example.ui.components.LabeledPercentSlider
 import com.example.ui.components.VolumePanelPreview
+import com.example.ui.viewmodel.AiSliderUiState
+import com.example.ui.viewmodel.AiSliderViewModel
 import com.example.ui.viewmodel.CloudViewModel
 import com.example.ui.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
@@ -75,9 +79,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun ThemeStudioScreen(
     mainViewModel: MainViewModel,
+    aiSliderViewModel: AiSliderViewModel,
     cloudViewModel: CloudViewModel?,
     onRequireSignIn: () -> Unit,
     onOpenLivePreview: () -> Unit,
+    initialTab: Int = 0,
     onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -85,11 +91,21 @@ fun ThemeStudioScreen(
     val draft by mainViewModel.studioDraft.collectAsStateWithLifecycle()
     val volumeSnapshot by mainViewModel.volumeSnapshot.collectAsStateWithLifecycle()
     val settings by mainViewModel.settings.collectAsStateWithLifecycle()
+    val aiState by aiSliderViewModel.uiState.collectAsStateWithLifecycle()
 
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 4)) }
+    var lastLoadedAiId by remember { mutableStateOf<String?>(null) }
     var showPublishDialog by remember { mutableStateOf(false) }
     var showSaveAsDialog by remember { mutableStateOf(false) }
     var saveAsName by remember(draft.name) { mutableStateOf("${draft.name} Copy") }
+
+    LaunchedEffect(aiState) {
+        val success = aiState as? AiSliderUiState.Success
+        if (success != null && success.theme.id != lastLoadedAiId) {
+            lastLoadedAiId = success.theme.id
+            mainViewModel.loadThemeIntoStudio(success.theme)
+        }
+    }
 
     val importJsonLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -104,7 +120,7 @@ fun ThemeStudioScreen(
         }
     }
 
-    val tabs = listOf("Layout", "Opacity", "Sliders", "RGB Edge")
+    val tabs = listOf("AI Create", "Layout", "Opacity", "Sliders", "RGB Edge")
 
     Scaffold(
         topBar = {
@@ -159,12 +175,16 @@ fun ThemeStudioScreen(
                 }
             }
 
-            TabRow(selectedTabIndex = selectedTab) {
+            ScrollableTabRow(
+                selectedTabIndex = selectedTab,
+                edgePadding = 8.dp
+            ) {
                 tabs.forEachIndexed { idx, title ->
                     Tab(
                         selected = selectedTab == idx,
                         onClick = { selectedTab = idx },
-                        text = { Text(title) }
+                        text = { Text(title, maxLines = 1) },
+                        modifier = Modifier.testTag("studio_tab_$idx")
                     )
                 }
             }
@@ -176,6 +196,23 @@ fun ThemeStudioScreen(
             ) {
                 when (selectedTab) {
                     0 -> {
+                        item {
+                            AiSliderGeneratorTab(
+                                aiState = aiState,
+                                onGenerate = { prompt, requirements, tags ->
+                                    aiSliderViewModel.generateSlider(prompt, requirements, tags)
+                                },
+                                onClearError = { aiSliderViewModel.clearError() },
+                                onApplyGenerated = { mainViewModel.applyTheme(draft, true) },
+                                onSaveGenerated = {
+                                    mainViewModel.saveStudioDraftLocally(asNewCopy = false)
+                                    cloudViewModel?.savePersonalThemeToCloud(draft, ThemeFolder.SAVED)
+                                },
+                                onSwitchToCustomize = { selectedTab = 1 }
+                            )
+                        }
+                    }
+                    1 -> {
                         item {
                             OutlinedTextField(
                                 value = draft.name,
@@ -235,7 +272,7 @@ fun ThemeStudioScreen(
                             }
                         }
                     }
-                    1 -> {
+                    2 -> {
                         item {
                             val cfg = draft.config
                             Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -260,7 +297,7 @@ fun ThemeStudioScreen(
                             }
                         }
                     }
-                    2 -> {
+                    3 -> {
                         item {
                             val cfg = draft.config
                             LabeledPercentSlider("Slider Thickness", cfg.sliderThicknessDp, { v -> mainViewModel.updateStudioDraft { it.copy(config = it.config.copy(sliderThicknessDp = v)) } }, 10..52, "dp")
@@ -315,7 +352,7 @@ fun ThemeStudioScreen(
                             }
                         }
                     }
-                    3 -> {
+                    4 -> {
                         item {
                             val cfg = draft.config
                             Row(

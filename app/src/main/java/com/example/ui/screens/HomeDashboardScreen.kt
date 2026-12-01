@@ -89,6 +89,7 @@ fun HomeDashboardScreen(
     onOpenRgbStudio: () -> Unit,
     onOpenOpacityEditor: (String) -> Unit,
     onOpenThemeStudio: () -> Unit,
+    onOpenAiSliderStudio: () -> Unit,
     onOpenWidgets: () -> Unit,
     onOpenPermissions: () -> Unit,
     onOpenProfile: () -> Unit,
@@ -590,35 +591,52 @@ fun HomeDashboardScreen(
                 }
             }
 
-            // Quick Tools Strip (RGB Edge, Widgets, Permissions) cleanly below the main viewport
+            // Quick Tools Strip (AI Slider, RGB Edge, Widgets, Permissions) cleanly below the main viewport
             item {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 2.dp, bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    CompactQuickToolPill(
-                        label = "RGB Edge",
-                        icon = Icons.Rounded.Flare,
-                        onClick = onOpenRgbStudio,
-                        modifier = Modifier.weight(1f),
-                        testTag = "shortcut_rgb_studio"
-                    )
-                    CompactQuickToolPill(
-                        label = "Widgets",
-                        icon = Icons.Rounded.Widgets,
-                        onClick = onOpenWidgets,
-                        modifier = Modifier.weight(1f),
-                        testTag = "shortcut_widgets"
-                    )
-                    CompactQuickToolPill(
-                        label = "Permissions",
-                        icon = Icons.Rounded.Security,
-                        onClick = onOpenPermissions,
-                        modifier = Modifier.weight(1f),
-                        testTag = "shortcut_permissions"
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CompactQuickToolPill(
+                            label = "AI Slider",
+                            icon = Icons.Rounded.AutoAwesome,
+                            onClick = onOpenAiSliderStudio,
+                            modifier = Modifier.weight(1f),
+                            testTag = "shortcut_ai_slider"
+                        )
+                        CompactQuickToolPill(
+                            label = "RGB Edge",
+                            icon = Icons.Rounded.Flare,
+                            onClick = onOpenRgbStudio,
+                            modifier = Modifier.weight(1f),
+                            testTag = "shortcut_rgb_studio"
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CompactQuickToolPill(
+                            label = "Widgets",
+                            icon = Icons.Rounded.Widgets,
+                            onClick = onOpenWidgets,
+                            modifier = Modifier.weight(1f),
+                            testTag = "shortcut_widgets"
+                        )
+                        CompactQuickToolPill(
+                            label = "Permissions",
+                            icon = Icons.Rounded.Security,
+                            onClick = onOpenPermissions,
+                            modifier = Modifier.weight(1f),
+                            testTag = "shortcut_permissions"
+                        )
+                    }
                 }
             }
         }

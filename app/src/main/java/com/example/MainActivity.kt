@@ -73,6 +73,7 @@ import com.example.data.audio.VolumeController
 import com.example.data.firebase.CloudThemeRepository
 import com.example.data.firebase.attemptAutoSignIn
 import com.example.data.firebase.authStateFlow
+import com.example.data.firebase.configureAppCheck
 import com.example.data.local.LocalPreferencesRepository
 import com.example.data.model.AppSettings
 import com.example.data.model.AppThemeMode
@@ -95,6 +96,7 @@ import com.example.ui.screens.UserProfileScreen
 import com.example.ui.screens.WelcomeAuthScreen
 import com.example.ui.screens.WidgetGalleryScreen
 import com.example.ui.theme.VolumeOsTheme
+import com.example.ui.viewmodel.AiSliderViewModel
 import com.example.ui.viewmodel.CloudViewModel
 import com.example.ui.viewmodel.MainViewModel
 import com.example.ui.viewmodel.PermissionViewModel
@@ -105,7 +107,7 @@ import kotlinx.coroutines.flow.first
 private object Routes {
     const val HOME = "home"
     const val THEME_STORE = "theme_store"
-    const val THEME_STUDIO = "theme_studio"
+    const val THEME_STUDIO = "theme_studio?tab={tab}"
     const val COMMUNITY = "community"
     const val MY_THEMES = "my_themes"
     const val THEME_DETAIL = "theme_detail/{themeId}"
@@ -120,6 +122,7 @@ private object Routes {
     const val ABOUT = "about"
     const val AUTH = "auth"
 
+    fun themeStudio(tab: Int = 0) = "theme_studio?tab=$tab"
     fun themeDetail(id: String) = "theme_detail/$id"
     fun livePreview(id: String) = "live_preview/$id"
     fun opacityEditor(id: String) = "opacity_editor/$id"
@@ -147,6 +150,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
         setContent {
             VolumeOsRootApp(
@@ -320,6 +324,7 @@ private fun VolumeOsMainShell(
     currentUser: com.google.firebase.auth.FirebaseUser?
 ) {
     val navController = rememberNavController()
+    val aiSliderViewModel: AiSliderViewModel = viewModel()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val snackbarHostState = remember { SnackbarHostState() }
@@ -442,7 +447,8 @@ private fun VolumeOsMainShell(
                             onOpenCommunity = { navigateTopLevel(Routes.COMMUNITY) },
                             onOpenRgbStudio = { navController.navigate(Routes.RGB_STUDIO) },
                             onOpenOpacityEditor = { id -> navController.navigate(Routes.opacityEditor(id)) },
-                            onOpenThemeStudio = { navController.navigate(Routes.THEME_STUDIO) },
+                            onOpenThemeStudio = { navController.navigate(Routes.themeStudio(0)) },
+                            onOpenAiSliderStudio = { navController.navigate(Routes.themeStudio(0)) },
                             onOpenWidgets = { navController.navigate(Routes.WIDGETS) },
                             onOpenPermissions = { navController.navigate(Routes.PERMISSIONS) },
                             onOpenProfile = { navigateTopLevel(Routes.PROFILE) },
@@ -459,12 +465,21 @@ private fun VolumeOsMainShell(
                         )
                     }
 
-                    composable(Routes.THEME_STUDIO) {
+                    composable(
+                        route = Routes.THEME_STUDIO,
+                        arguments = listOf(navArgument("tab") {
+                            type = NavType.IntType
+                            defaultValue = 0
+                        })
+                    ) { entry ->
+                        val initialTab = entry.arguments?.getInt("tab") ?: 0
                         ThemeStudioScreen(
                             mainViewModel = mainViewModel,
+                            aiSliderViewModel = aiSliderViewModel,
                             cloudViewModel = cloudViewModel,
                             onRequireSignIn = { navController.navigate(Routes.AUTH) },
                             onOpenLivePreview = { navController.navigate(Routes.livePreview("studio_draft")) },
+                            initialTab = initialTab,
                             onBack = { navController.popBackStack() }
                         )
                     }
@@ -475,7 +490,7 @@ private fun VolumeOsMainShell(
                             cloudViewModel = cloudViewModel,
                             currentUser = currentUser,
                             onAuthSuccess = { mainViewModel.showBanner("Signed in with Google!") },
-                            onOpenStudio = { navController.navigate(Routes.THEME_STUDIO) }
+                            onOpenStudio = { navController.navigate(Routes.themeStudio(0)) }
                         )
                     }
 
@@ -487,11 +502,11 @@ private fun VolumeOsMainShell(
                             onAuthSuccess = { mainViewModel.showBanner("Cloud library synced!") },
                             onOpenStudioWithTheme = { theme ->
                                 mainViewModel.loadThemeIntoStudio(theme)
-                                navController.navigate(Routes.THEME_STUDIO)
+                                navController.navigate(Routes.themeStudio(1))
                             },
                             onCreateNewTheme = {
                                 mainViewModel.resetStudioDraft()
-                                navController.navigate(Routes.THEME_STUDIO)
+                                navController.navigate(Routes.themeStudio(0))
                             }
                         )
                     }
@@ -509,7 +524,7 @@ private fun VolumeOsMainShell(
                             onOpenOpacityEditor = { id -> navController.navigate(Routes.opacityEditor(id)) },
                             onCustomizeInStudio = { chosen ->
                                 mainViewModel.loadThemeIntoStudio(chosen)
-                                navController.navigate(Routes.THEME_STUDIO)
+                                navController.navigate(Routes.themeStudio(1))
                             }
                         )
                     }
