@@ -1,0 +1,247 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['IOS', 'SAMSUNG', 'ANDROID', 'MATERIAL', 'GAMING', 'RGB', 'MINIMAL', 'TRANSPARENT', 'CREATIVE', 'CUSTOM'];
+    }
+
+    function isValidHex(hex) {
+      return hex is string && hex.matches('^#[0-9A-Fa-f]{6,8}$');
+    }
+
+    function isValidThemeConfig(cfg) {
+      return cfg is map &&
+             cfg.keys().size() >= 6 &&
+             cfg.keys().size() <= 45 &&
+             cfg.backgroundOpacity is int && cfg.backgroundOpacity >= 0 && cfg.backgroundOpacity <= 100 &&
+             cfg.blurIntensity is int && cfg.blurIntensity >= 0 && cfg.blurIntensity <= 100 &&
+             cfg.backgroundColorHex is string && isValidHex(cfg.backgroundColorHex) &&
+             cfg.sliderFillHex is string && isValidHex(cfg.sliderFillHex) &&
+             cfg.rgbEnabled is bool &&
+             cfg.panelOrientation is string && cfg.panelOrientation in ['VERTICAL', 'HORIZONTAL'] &&
+             cfg.panelShape is string && cfg.panelShape in ['ROUNDED', 'PILL', 'SHARP', 'SQUIRCLE', 'CAPSULE'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['userId', 'username', 'email', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'username', 'email', 'photoUrl', 'bio', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId == request.auth.uid &&
+             data.username is string && data.username.size() >= 2 && data.username.size() <= 40 &&
+             data.email is string && data.email.size() <= 120 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserTheme(data, userId) {
+      return data.keys().hasAll(['userId', 'themeName', 'category', 'folder', 'stylePreset', 'config', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'themeName', 'description', 'category', 'folder', 'stylePreset', 'config', 'publishedThemeId', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId == userId &&
+             data.themeName is string && data.themeName.size() >= 2 && data.themeName.size() <= 60 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+             data.category is string && isValidCategory(data.category) &&
+             data.folder is string && data.folder in ['DRAFT', 'SAVED', 'PUBLISHED'] &&
+             data.stylePreset is string && data.stylePreset.size() >= 1 && data.stylePreset.size() <= 50 &&
+             isValidThemeConfig(data.config) &&
+             (!('publishedThemeId' in data) || (data.publishedThemeId is string && data.publishedThemeId.size() <= 128)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserFavorite(data, userId) {
+      return data.keys().hasAll(['userId', 'themeId', 'themeName', 'category', 'sourceType', 'createdAt']) &&
+             data.keys().hasOnly(['userId', 'themeId', 'themeName', 'category', 'sourceType', 'createdAt']) &&
+             data.userId is string && data.userId == userId &&
+             data.themeId is string && data.themeId.size() >= 1 && data.themeId.size() <= 128 &&
+             data.themeName is string && data.themeName.size() >= 1 && data.themeName.size() <= 60 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 30 &&
+             data.sourceType is string && data.sourceType in ['BUILTIN', 'COMMUNITY', 'PERSONAL'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidUserDownload(data, userId) {
+      return data.keys().hasAll(['userId', 'themeId', 'themeName', 'creatorUsername', 'category', 'stylePreset', 'config', 'downloadedAt']) &&
+             data.keys().hasOnly(['userId', 'themeId', 'themeName', 'creatorUsername', 'category', 'stylePreset', 'config', 'downloadedAt']) &&
+             data.userId is string && data.userId == userId &&
+             data.themeId is string && data.themeId.size() >= 1 && data.themeId.size() <= 128 &&
+             data.themeName is string && data.themeName.size() >= 1 && data.themeName.size() <= 60 &&
+             data.creatorUsername is string && data.creatorUsername.size() >= 1 && data.creatorUsername.size() <= 40 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.stylePreset is string && data.stylePreset.size() >= 1 && data.stylePreset.size() <= 50 &&
+             isValidThemeConfig(data.config) &&
+             data.downloadedAt is timestamp && data.downloadedAt <= request.time;
+    }
+
+    function isValidCommunityTheme(data) {
+      return data.keys().hasAll(['creatorId', 'creatorUsername', 'themeName', 'description', 'category', 'stylePreset', 'visibility', 'config', 'downloads', 'likes', 'ratingSum', 'ratingCount', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['creatorId', 'creatorUsername', 'themeName', 'description', 'category', 'stylePreset', 'visibility', 'config', 'downloads', 'likes', 'ratingSum', 'ratingCount', 'createdAt', 'updatedAt']) &&
+             data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128 &&
+             data.creatorUsername is string && data.creatorUsername.size() >= 2 && data.creatorUsername.size() <= 40 &&
+             data.themeName is string && data.themeName.size() >= 2 && data.themeName.size() <= 60 &&
+             data.description is string && data.description.size() <= 300 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.stylePreset is string && data.stylePreset.size() >= 1 && data.stylePreset.size() <= 50 &&
+             data.visibility is string && data.visibility in ['PUBLIC', 'PRIVATE'] &&
+             isValidThemeConfig(data.config) &&
+             data.downloads is int && data.downloads >= 0 &&
+             data.likes is int && data.likes >= 0 &&
+             data.ratingSum is int && data.ratingSum >= 0 &&
+             data.ratingCount is int && data.ratingCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll(['userId', 'username', 'publicVisible', 'publishedCount', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'username', 'bio', 'publicVisible', 'publishedCount', 'updatedAt']) &&
+             data.userId is string && data.userId == userId &&
+             data.username is string && data.username.size() >= 2 && data.username.size() <= 40 &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 200)) &&
+             data.publicVisible is bool &&
+             data.publishedCount is int && data.publishedCount >= 0 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['reporterId', 'themeId', 'reason', 'status', 'createdAt']) &&
+             data.keys().hasOnly(['reporterId', 'themeId', 'reason', 'status', 'createdAt']) &&
+             data.reporterId is string && data.reporterId == request.auth.uid &&
+             data.themeId is string && isValidId(data.themeId) &&
+             data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 300 &&
+             data.status is string && data.status == 'OPEN' &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /public_profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (existing().publicVisible == true || isOwner(userId));
+      allow list: if isSignedIn() && (resource.data.publicVisible == true || resource.data.userId == request.auth.uid);
+      allow create: if isOwner(userId) && isValidId(userId) && isValidPublicProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       isValidPublicProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['username', 'bio', 'publicVisible', 'publishedCount', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    match /users/{userId} {
+      allow get, list: if isOwner(userId) && isValidId(userId);
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming());
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['username', 'email', 'photoUrl', 'bio', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /themes/{themeId} {
+        allow get: if isOwner(userId) && isValidId(themeId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(themeId) && isValidUserTheme(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(themeId) &&
+                         isValidUserTheme(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['themeName', 'description', 'category', 'folder', 'stylePreset', 'config', 'publishedThemeId', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(themeId);
+      }
+
+      match /favorites/{themeId} {
+        allow get: if isOwner(userId) && isValidId(themeId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(themeId) && isValidUserFavorite(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(themeId);
+      }
+
+      match /downloads/{themeId} {
+        allow get: if isOwner(userId) && isValidId(themeId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(themeId) && isValidUserDownload(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(themeId);
+      }
+    }
+
+    match /community_themes/{themeId} {
+      allow get: if isSignedIn() && isValidId(themeId) && (existing().visibility == 'PUBLIC' || existing().creatorId == request.auth.uid);
+      allow list: if isSignedIn() && (resource.data.visibility == 'PUBLIC' || resource.data.creatorId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(themeId) &&
+                       incoming().creatorId == request.auth.uid &&
+                       incoming().downloads == 0 &&
+                       incoming().likes == 0 &&
+                       incoming().ratingSum == 0 &&
+                       incoming().ratingCount == 0 &&
+                       isValidCommunityTheme(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(themeId) &&
+                       isValidCommunityTheme(incoming()) &&
+                       incoming().creatorId == existing().creatorId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (existing().creatorId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['themeName', 'description', 'category', 'stylePreset', 'visibility', 'config', 'updatedAt'])) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['downloads', 'likes', 'ratingSum', 'ratingCount', 'updatedAt']) &&
+                          incoming().downloads >= existing().downloads &&
+                          incoming().downloads <= existing().downloads + 1 &&
+                          incoming().likes >= 0 &&
+                          incoming().likes >= existing().likes - 1 &&
+                          incoming().likes <= existing().likes + 1 &&
+                          incoming().ratingSum >= existing().ratingSum &&
+                          incoming().ratingSum <= existing().ratingSum + 5 &&
+                          incoming().ratingCount >= existing().ratingCount &&
+                          incoming().ratingCount <= existing().ratingCount + 1)
+                       );
+      allow delete: if isSignedIn() && isValidId(themeId) && existing().creatorId == request.auth.uid;
+
+      match /likes/{userId} {
+        allow get: if isOwner(userId) && isValidId(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         incoming().keys().hasAll(['userId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'createdAt']) &&
+                         incoming().userId == userId &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         exists(/databases/$(database)/documents/community_themes/$(themeId));
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId);
+      }
+    }
+
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().reporterId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.reporterId == request.auth.uid;
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       isValidReport(incoming()) &&
+                       exists(/databases/$(database)/documents/community_themes/$(incoming().themeId));
+      allow update, delete: if false;
+    }
+  }
+}

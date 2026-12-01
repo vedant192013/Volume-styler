@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile for VOLUME OS.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "username": { "type": "string", "description": "Display username" },
+        "email": { "type": "string", "description": "Account email" },
+        "photoUrl": { "type": "string", "description": "Optional profile photo URL" },
+        "bio": { "type": "string", "description": "Optional short creator bio" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "username", "email", "createdAt", "updatedAt"]
+    },
+    "UserTheme": {
+      "title": "UserTheme",
+      "description": "User's personal saved or draft volume theme.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "themeName": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string", "enum": ["IOS", "SAMSUNG", "ANDROID", "MATERIAL", "GAMING", "RGB", "MINIMAL", "TRANSPARENT", "CREATIVE", "CUSTOM"] },
+        "folder": { "type": "string", "enum": ["DRAFT", "SAVED", "PUBLISHED"] },
+        "stylePreset": { "type": "string" },
+        "config": { "type": "object" },
+        "publishedThemeId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "themeName", "category", "folder", "stylePreset", "config", "createdAt", "updatedAt"]
+    },
+    "UserFavorite": {
+      "title": "UserFavorite",
+      "description": "Theme favorited by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "themeId": { "type": "string" },
+        "themeName": { "type": "string" },
+        "category": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["BUILTIN", "COMMUNITY", "PERSONAL"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "themeId", "themeName", "category", "sourceType", "createdAt"]
+    },
+    "UserDownload": {
+      "title": "UserDownload",
+      "description": "Community theme downloaded to user's device/cloud library.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "themeId": { "type": "string" },
+        "themeName": { "type": "string" },
+        "creatorUsername": { "type": "string" },
+        "category": { "type": "string" },
+        "stylePreset": { "type": "string" },
+        "config": { "type": "object" },
+        "downloadedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "themeId", "themeName", "creatorUsername", "category", "stylePreset", "config", "downloadedAt"]
+    },
+    "CommunityTheme": {
+      "title": "CommunityTheme",
+      "description": "Publicly published custom volume theme.",
+      "type": "object",
+      "properties": {
+        "creatorId": { "type": "string" },
+        "creatorUsername": { "type": "string" },
+        "themeName": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string", "enum": ["IOS", "SAMSUNG", "ANDROID", "MATERIAL", "GAMING", "RGB", "MINIMAL", "TRANSPARENT", "CREATIVE", "CUSTOM"] },
+        "stylePreset": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "config": { "type": "object" },
+        "downloads": { "type": "integer" },
+        "likes": { "type": "integer" },
+        "ratingSum": { "type": "integer" },
+        "ratingCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["creatorId", "creatorUsername", "themeName", "description", "category", "stylePreset", "visibility", "config", "downloads", "likes", "ratingSum", "ratingCount", "createdAt", "updatedAt"]
+    },
+    "ThemeLike": {
+      "title": "ThemeLike",
+      "description": "Per-user like record for a community theme.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public creator profile separated from private account PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "bio": { "type": "string" },
+        "publicVisible": { "type": "boolean" },
+        "publishedCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "publicVisible", "publishedCount", "updatedAt"]
+    },
+    "ThemeReport": {
+      "title": "ThemeReport",
+      "description": "Moderation report filed against a community theme.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "themeId": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "REVIEWED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "themeId", "reason", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated private user account data (contains email)"
+    },
+    "/public_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public creator profiles without private email PII"
+    },
+    "/users/{userId}/themes/{themeId}": {
+      "schema": { "$ref": "#/entities/UserTheme" },
+      "description": "Personal cloud theme drafts and saved themes"
+    },
+    "/users/{userId}/favorites/{themeId}": {
+      "schema": { "$ref": "#/entities/UserFavorite" },
+      "description": "User favorite themes"
+    },
+    "/users/{userId}/downloads/{themeId}": {
+      "schema": { "$ref": "#/entities/UserDownload" },
+      "description": "User downloaded community themes"
+    },
+    "/community_themes/{themeId}": {
+      "schema": { "$ref": "#/entities/CommunityTheme" },
+      "description": "Public community theme marketplace"
+    },
+    "/community_themes/{themeId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/ThemeLike" },
+      "description": "Per-user like indicator for a community theme"
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ThemeReport" },
+      "description": "Moderation reports submitted by signed-in users"
+    }
+  }
+}

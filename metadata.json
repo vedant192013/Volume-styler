@@ -1,0 +1,6 @@
+{
+  "name": "VOLUME OS",
+  "description": "Ultimate Android Volume Customizer with 35+ OS-inspired themes, RGB edge lighting, advanced opacity editor, custom theme studio, community store, and home screen widgets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

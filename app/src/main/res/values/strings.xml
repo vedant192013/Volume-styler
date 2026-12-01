@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">VOLUME OS</string>
+    <string name="volume_accessibility_description">Optional hardware volume key listener used solely to open your chosen VOLUME OS custom panel instead of the default system volume slider. Never reads your screen, text, notifications, or personal data.</string>
+</resources>
